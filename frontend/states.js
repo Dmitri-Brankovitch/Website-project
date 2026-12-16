@@ -76,6 +76,7 @@ const STATES = (() => {
         return data;
       }
       clear(container);
+      if (typeof options.onSuccess === 'function') options.onSuccess(data);
       return data;
     } catch (e) {
       const msg = e.status === 404 ? e.message : (errorPrefix ? errorPrefix + ' ' : '') + e.message;

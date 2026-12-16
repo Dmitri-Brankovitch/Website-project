@@ -1,23 +1,26 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="pages.css">
+
   <script src="components.js"></script>
   <script src="config.js"></script>
-  <script src="api.js"></script>
-  <script src="fields.js"></script>
-  <script src="adapters.js"></script>
-  <script src="states.js"></script>
-  <title>Flight Results | WEBO</title>
   <script src="flight-results.js" defer></script>
+
+  <title>Flight Results | WEBO</title>
 </head>
+
 <body>
+
   <div id="site-header"></div>
 
   <header class="page-hero">
@@ -27,68 +30,118 @@
   </header>
 
   <main class="page">
-    <div class="banner" id="change-banner" hidden></div>
 
     <section class="panel summary">
-      <div class="location"><small>FROM</small><h2 id="from-city">Cairo <span>CAI</span></h2><p class="muted">Departure Airport</p></div>
+      <div class="location">
+        <small>FROM</small>
+        <h2 id="from-city">Cairo <span>CAI</span></h2>
+        <p class="muted">Departure Airport</p>
+      </div>
+
       <div class="arrow">→</div>
-      <div class="location"><small>TO</small><h2 id="to-city">London <span>LHR</span></h2><p class="muted">Arrival Airport</p></div>
-      <div><small>DEPARTURE</small><strong id="departure-date">–</strong></div>
-      <div><small>RETURN</small><strong id="return-date">Not selected</strong></div>
-      <div><small>PASSENGERS</small><strong id="passenger-count">1 Adult</strong></div>
-      <div><small>CLASS</small><strong id="travel-class">Economy</strong></div>
-      <a href="ebooking.html" class="btn btn--ghost btn--lg">Edit Search</a>
+
+      <div class="location">
+        <small>TO</small>
+        <h2 id="to-city">London <span>LHR</span></h2>
+        <p class="muted">Arrival Airport</p>
+      </div>
+
+      <div>
+        <small>DEPARTURE</small>
+        <strong id="departure-date">–</strong>
+      </div>
+
+      <div>
+        <small>RETURN</small>
+        <strong id="return-date">Not selected</strong>
+      </div>
+
+      <div>
+        <small>PASSENGERS</small>
+        <strong id="passenger-count">1 Adult</strong>
+      </div>
+
+      <div>
+        <small>CLASS</small>
+        <strong id="travel-class">Economy</strong>
+      </div>
+
+      <a href="ebooking.html" class="btn btn--ghost btn--lg">
+        Edit Search
+      </a>
     </section>
 
     <div class="results">
+
       <aside class="filters">
-        <header><h2>Filters</h2><a href="#" id="reset-filters">Reset</a></header>
-        <div class="filter"><h3>Stops</h3>
-          <label><input type="checkbox" data-filter="stops" value="0"> Non-stop</label>
-          <label><input type="checkbox" data-filter="stops" value="1"> 1 Stop</label>
-          <label><input type="checkbox" data-filter="stops" value="2"> 2+ Stops</label></div>
-        <div class="filter"><h3>Departure Time</h3>
-          <label><input type="checkbox" data-filter="time" value="morning"> Morning</label>
-          <label><input type="checkbox" data-filter="time" value="afternoon"> Afternoon</label>
-          <label><input type="checkbox" data-filter="time" value="evening"> Evening</label></div>
-        <div class="filter"><h3>Airlines</h3>
-          <label><input type="checkbox" data-filter="airline" value="EgyptAir"> EgyptAir</label>
-          <label><input type="checkbox" data-filter="airline" value="British Airways"> British Airways</label>
-          <label><input type="checkbox" data-filter="airline" value="Turkish Airlines"> Turkish Airlines</label>
-          <label><input type="checkbox" data-filter="airline" value="Lufthansa"> Lufthansa</label></div>
-        <div class="filter"><h3>Max Price</h3>
+
+        <header>
+          <h2>Filters</h2>
+          <a href="#" id="reset-filters">Reset</a>
+        </header>
+
+        <div class="filter">
+          <h3>Airlines</h3>
+
+          <label>
+            <input type="checkbox" data-filter="airline" value="EgyptAir">
+            EgyptAir
+          </label>
+
+          <label>
+            <input type="checkbox" data-filter="airline" value="British Airways">
+            British Airways
+          </label>
+
+          <label>
+            <input type="checkbox" data-filter="airline" value="Turkish Airlines">
+            Turkish Airlines
+          </label>
+
+          <label>
+            <input type="checkbox" data-filter="airline" value="Lufthansa">
+            Lufthansa
+          </label>
+        </div>
+
+        <div class="filter">
+          <h3>Max Price</h3>
           <p class="muted" id="price-label">EGP –</p>
-          <input type="range" id="price-range" aria-label="Maximum price"></div>
+          <input type="range" id="price-range" aria-label="Maximum price">
+        </div>
+
       </aside>
 
       <section>
+
         <div class="results-top">
-          <div><h2>Flight Options</h2><p class="muted" id="results-count"></p></div>
-          <div class="sort"><label for="sort">Sort by:</label>
+
+          <div>
+            <h2>Flight Options</h2>
+            <p class="muted" id="results-count"></p>
+          </div>
+
+          <div class="sort">
+            <label for="sort">Sort by:</label>
+
             <select id="sort">
-              <option value="recommended">Recommended</option><option value="price">Lowest Price</option>
-              <option value="duration">Shortest Duration</option><option value="departure">Earliest Departure</option>
-            </select></div>
+              <option value="recommended">Recommended</option>
+              <option value="price">Lowest Price</option>
+              <option value="departure">Earliest Departure</option>
+            </select>
+          </div>
+
         </div>
-        <div id="flight-list"></div>
+
+        <div id="flight-list" aria-live="polite"></div>
+
       </section>
+
     </div>
+
   </main>
 
-  <dialog id="book-dialog">
-    <form id="passenger-form">
-      <h2>Passenger Details</h2>
-      <p class="muted" id="dialog-summary"></p>
-      <div class="field"><label for="firstname">First name</label><input type="text" id="firstname" required autocomplete="given-name"></div>
-      <div class="field"><label for="lastname">Last name</label><input type="text" id="lastname" required autocomplete="family-name"></div>
-      <div class="field"><label for="email">Email</label><input type="email" id="email" required autocomplete="email"></div>
-      <div class="dialog-actions">
-        <button type="button" class="btn btn--ghost btn--lg" id="dialog-cancel">Cancel</button>
-        <button type="submit" class="btn btn--light btn--lg">Confirm Booking</button>
-      </div>
-    </form>
-  </dialog>
-
   <div id="site-footer"></div>
+
 </body>
 </html>

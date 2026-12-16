@@ -30,34 +30,28 @@
     <section class="panel">
       <small class="eyebrow">YOUR RESERVATION</small>
       <h2>Find Your Booking</h2>
-      <p class="muted">Enter your booking details below.</p>
+      <p class="muted">Enter the booking reference you received when you booked.</p>
       <form id="booking-form">
-        <div class="form-grid form-grid--2">
+        <div class="form-grid" style="grid-template-columns:1fr">
           <div class="field"><label for="reference">Booking Reference</label>
-            <input type="text" id="reference" name="reference" placeholder="e.g. AB123C" required autocomplete="off"></div>
-          <div class="field"><label for="lastname">Last Name</label>
-            <input type="text" id="lastname" name="lastname" placeholder="Enter your last name" required></div>
+            <input type="text" id="reference" name="reference" placeholder="e.g. 3F9A1C7B20DE" required autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
         </div>
         <button type="submit" class="btn btn--light btn--lg btn--block">Find My Booking →</button>
       </form>
-      <p id="results-message" class="msg" aria-live="polite"></p>
+      <div id="lookup-state" aria-live="polite"></div>
     </section>
 
     <section class="panel" id="booking-results" hidden>
       <small class="eyebrow">YOUR TRIP</small>
       <h2>Booking Details</h2>
       <div id="booking-card" class="booking-card" hidden><dl id="booking-details"></dl></div>
-      <div class="booking-actions" id="booking-actions" hidden>
-        <button type="button" id="btn-change" class="btn btn--light btn--lg">Change Flight</button>
-        <button type="button" id="btn-cancel" class="btn btn--danger btn--lg">Cancel Booking</button>
-      </div>
       <div id="eticket" class="eticket" hidden><h3>E-Ticket</h3><dl id="eticket-details"></dl></div>
     </section>
 
     <div class="block-head"><small class="eyebrow">MANAGE YOUR TRIP</small><h2>What Can You Do?</h2></div>
     <div class="cards cards--features">
       <div class="card card--text"><h3>✈ View Booking</h3><p>Check your flight details and travel information.</p></div>
-      <div class="card card--text"><h3>📅 Change Flight</h3><p>Manage your travel dates and flight preferences.</p></div>
+      <div class="card card--text"><h3>🔎 Quick Lookup</h3><p>Find your reservation instantly with just your booking reference.</p></div>
       <div class="card card--text"><h3>🎫 E-Ticket</h3><p>Access your digital ticket after finding your booking.</p></div>
     </div>
   </main>
