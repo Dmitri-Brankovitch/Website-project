@@ -13,8 +13,19 @@ function generateReference() {
 
 const bookingSchema = new mongoose.Schema(
   {
-    [BOOKING.reference]:     { type: String, required: true, unique: true, uppercase: true, trim: true },
-    [BOOKING.flight]:        { type: mongoose.Schema.Types.ObjectId, ref: 'Flight', required: true },
+    [BOOKING.reference]: {
+      type: String,
+      required: true,
+      unique: true,
+      uppercase: true,
+      trim: true,
+      default: generateReference,
+    },
+    [BOOKING.flight]: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      ref: 'Flight',
+    },
     [BOOKING.passengerName]: { type: String, required: true, trim: true },
     [BOOKING.email]: {
       type: String,

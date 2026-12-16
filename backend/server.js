@@ -4,10 +4,10 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
-const path = require('path');
-const { FLIGHT, BOOKING, DEFAULT_SEAT_CLASS, DEFAULT_STATUS } = require('./fields');
+
 const Flight = require('./models/Flight');
 const Booking = require('./models/Booking');
+const { FLIGHT, BOOKING, SEAT_CLASSES, DEFAULT_SEAT_CLASS } = require('./fields');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -115,6 +115,8 @@ async function createBookingWithUniqueReference(data) {
 
 app.use(cors());
 app.use(express.json());
+
+// Serve the frontend from ../frontend so the site and API share one port.
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 // ---------------------------------------------------------------------------
@@ -122,162 +124,229 @@ app.use(express.static(path.join(__dirname, '..', 'frontend')));
 // ---------------------------------------------------------------------------
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', db: mongoose.connection.name });
+  res.status(200).json({
+    status: 'ok',
+    db: mongoose.connection.name || null,
+  });
 });
 
-// ----- FLIGHTS -----
+// ---------------------------------------------------------------------------
+// Flight API
+// ---------------------------------------------------------------------------
+
+// GET all flights. Optional filters: ?origin= and ?destination=, used together or alone.
 app.get('/api/flights', async (req, res) => {
-  try {
-    const filter = {};
-    if (req.query.origin) filter[FLIGHT.origin] = req.query.origin;
-    if (req.query.destination) filter[FLIGHT.destination] = req.query.destination;
-    const flights = await Flight.find(filter).sort({ [FLIGHT.price]: 1 });
-    res.status(200).json(flights);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  const filter = {};
+
+  const origin = optionalText(req.query[FLIGHT.origin], 'Origin');
+  const destination = optionalText(req.query[FLIGHT.destination], 'Destination');
+
+  if (origin) filter[FLIGHT.origin] = exactIgnoreCase(origin);
+  if (destination) filter[FLIGHT.destination] = exactIgnoreCase(destination);
+
+  const flights = await Flight.find(filter).sort({
+    [FLIGHT.departureDate]: 1,
+    [FLIGHT.departureTime]: 1,
+  });
+
+  res.status(200).json(flights);
 });
 
+// GET one flight
 app.get('/api/flights/:id', async (req, res) => {
-  try {
-    const flight = await Flight.findById(req.params.id);
-    if (!flight) return res.status(404).json({ error: 'Flight not found' });
-    res.status(200).json(flight);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  requireValidId(req.params.id);
+
+  const flight = await Flight.findById(req.params.id);
+  if (!flight) throw new ApiError(404, 'Flight not found.');
+
+  res.status(200).json(flight);
 });
 
+// POST create flight
 app.post('/api/flights', async (req, res) => {
-  try {
-    const flight = await Flight.create(req.body);
-    res.status(201).json(flight);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
+  const data = pickFlightFields(bodyOf(req));
+
+  // Mongoose validation runs in create(); errors are handled centrally.
+  const flight = await Flight.create(data);
+
+  res.status(201).json(flight);
 });
 
+// PUT update flight
 app.put('/api/flights/:id', async (req, res) => {
-  try {
-    const flight = await Flight.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!flight) return res.status(404).json({ error: 'Flight not found' });
-    res.status(200).json(flight);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+  requireValidId(req.params.id);
+
+  const data = pickFlightFields(bodyOf(req));
+  if (Object.keys(data).length === 0) {
+    throw new ApiError(400, 'Provide at least one valid flight field to update.');
   }
+
+  const flight = await Flight.findByIdAndUpdate(req.params.id, data, {
+    new: true,
+    runValidators: true,
+  });
+  if (!flight) throw new ApiError(404, 'Flight not found.');
+
+  res.status(200).json(flight);
 });
 
+// DELETE flight
 app.delete('/api/flights/:id', async (req, res) => {
-  try {
-    const flight = await Flight.findByIdAndDelete(req.params.id);
-    if (!flight) return res.status(404).json({ error: 'Flight not found' });
-    res.status(200).json({ message: 'Flight deleted' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  requireValidId(req.params.id);
+
+  const flight = await Flight.findByIdAndDelete(req.params.id);
+  if (!flight) throw new ApiError(404, 'Flight not found.');
+
+  res.status(200).json({
+    message: 'Flight deleted successfully.',
+    id: flight._id,
+  });
 });
 
-// ----- BOOKINGS -----
+// ---------------------------------------------------------------------------
+// Booking API
+// ---------------------------------------------------------------------------
+
+// GET all bookings with their flight populated, newest first.
+// Optional ?reference= lookup, case-insensitive. Always returns an array.
 app.get('/api/bookings', async (req, res) => {
-  try {
-    const bookings = await Booking.find()
-      .populate(BOOKING.flight)
-      .sort({ [BOOKING.createdAt]: -1 });
-    res.status(200).json(bookings);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  const filter = {};
+
+  const reference = optionalText(req.query[BOOKING.reference], 'Reference');
+  if (reference !== undefined) {
+    if (!reference) throw new ApiError(400, 'Reference cannot be empty.');
+    filter[BOOKING.reference] = reference.toUpperCase();
   }
+
+  const bookings = await Booking.find(filter)
+    .populate(BOOKING.flight)
+    .sort({ [BOOKING.createdAt]: -1 });
+
+  res.status(200).json(bookings);
 });
 
-app.get('/api/bookings/:reference', async (req, res) => {
-  try {
-    const booking = await Booking.findOne({
-      [BOOKING.reference]: req.params.reference.toUpperCase(),
-    }).populate(BOOKING.flight);
-    if (!booking) return res.status(404).json({ error: 'Booking not found' });
-    res.status(200).json(booking);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
+// POST create booking
 app.post('/api/bookings', async (req, res) => {
-  try {
-    const body = req.body;
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let reference;
-    do {
-      reference = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-    } while (await Booking.exists({ [BOOKING.reference]: reference }));
+  const body = bodyOf(req);
 
-    const flightId = body[BOOKING.flight];
-    if (!flightId || !mongoose.isValidObjectId(flightId)) {
-      return res.status(400).json({ error: 'A valid flight ID is required' });
-    }
+  // The frontend sends the flight as `flight`. `flightId` is also accepted.
+  // Either may be a string ID or an object with an _id.
+  const rawFlight = body.flightId !== undefined ? body.flightId : body[BOOKING.flight];
+  const flightId =
+    rawFlight && typeof rawFlight === 'object' ? rawFlight._id : rawFlight;
 
-    const flightExists = await Flight.findById(flightId);
-    if (!flightExists) return res.status(404).json({ error: 'Flight not found' });
-
-    const passengerName =
-      body[BOOKING.passengerName] ||
-      `${body.first || ''} ${body.last || ''}`.trim();
-
-    const booking = await Booking.create({
-      [BOOKING.reference]: body[BOOKING.reference] || reference,
-      [BOOKING.flight]: flightId,
-      [BOOKING.passengerName]: passengerName,
-      [BOOKING.email]: body[BOOKING.email],
-      [BOOKING.phone]: body[BOOKING.phone] || '',
-      [BOOKING.passengers]: Number(body[BOOKING.passengers]) || 1,
-      [BOOKING.seatClass]: body[BOOKING.seatClass] || DEFAULT_SEAT_CLASS,
-      [BOOKING.status]: body[BOOKING.status] || DEFAULT_STATUS,
-      [BOOKING.createdAt]: body[BOOKING.createdAt] ? new Date(body[BOOKING.createdAt]) : new Date(),
-    });
-
-    const populated = await Booking.findById(booking._id).populate(BOOKING.flight);
-    res.status(201).json(populated);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+  if (flightId === undefined || flightId === null || flightId === '') {
+    throw new ApiError(400, 'A flight ID is required.');
   }
+  if (!isValidId(flightId)) {
+    throw new ApiError(400, 'Invalid flight ID.');
+  }
+
+  const passengerName = body[BOOKING.passengerName];
+  if (typeof passengerName !== 'string' || !passengerName.trim()) {
+    throw new ApiError(400, 'Passenger name is required.');
+  }
+
+  const email = body[BOOKING.email];
+  if (typeof email !== 'string' || !EMAIL_PATTERN.test(email.trim())) {
+    throw new ApiError(400, 'A valid email address is required.');
+  }
+
+  const phone = optionalText(body[BOOKING.phone], 'Phone number');
+
+  const passengers = parsePassengers(body[BOOKING.passengers]);
+
+  const seatClass =
+    body[BOOKING.seatClass] === undefined || body[BOOKING.seatClass] === null
+      ? DEFAULT_SEAT_CLASS
+      : body[BOOKING.seatClass];
+
+  if (!SEAT_CLASSES.includes(seatClass)) {
+    throw new ApiError(400, `Seat class must be one of: ${SEAT_CLASSES.join(', ')}.`);
+  }
+
+  const flight = await Flight.findById(flightId);
+  if (!flight) throw new ApiError(404, 'Flight not found.');
+
+  if (passengers > flight[FLIGHT.seatsAvailable]) {
+    throw new ApiError(
+      400,
+      `Only ${flight[FLIGHT.seatsAvailable]} seat(s) are left on this flight.`
+    );
+  }
+
+  // Store only the Flight reference. No flight snapshot is copied, and the
+  // reference, status and createdAt are left to the model.
+  const bookingData = {
+    [BOOKING.flight]: flight._id,
+    [BOOKING.passengerName]: passengerName.trim(),
+    [BOOKING.email]: email.trim(),
+    [BOOKING.passengers]: passengers,
+    [BOOKING.seatClass]: seatClass,
+  };
+  if (phone !== undefined) bookingData[BOOKING.phone] = phone;
+
+  const booking = await createBookingWithUniqueReference(bookingData);
+
+  // Populate so the response includes the flight details, as the lookup page does.
+  await booking.populate(BOOKING.flight);
+
+  res.status(201).json(booking);
 });
 
-app.patch('/api/bookings/:reference/cancel', async (req, res) => {
-  try {
-    const booking = await Booking.findOneAndUpdate(
-      { [BOOKING.reference]: req.params.reference.toUpperCase() },
-      { [BOOKING.status]: 'Cancelled' },
-      { new: true }
-    ).populate(BOOKING.flight);
-    if (!booking) return res.status(404).json({ error: 'Booking not found' });
-    res.status(200).json(booking);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+// ---------------------------------------------------------------------------
+// Unknown routes and central error handling
+// ---------------------------------------------------------------------------
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found.' });
 });
 
-app.put('/api/bookings/:reference/flight', async (req, res) => {
-  try {
-    const flightId = req.body[BOOKING.flight];
-    if (!flightId || !mongoose.isValidObjectId(flightId)) {
-      return res.status(400).json({ error: 'A valid flight ID is required' });
-    }
-    const flightExists = await Flight.findById(flightId);
-    if (!flightExists) return res.status(404).json({ error: 'Flight not found' });
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
 
-    const booking = await Booking.findOneAndUpdate(
-      { [BOOKING.reference]: req.params.reference.toUpperCase() },
-      { [BOOKING.flight]: flightId },
-      { new: true, runValidators: true }
-    ).populate(BOOKING.flight);
-    if (!booking) return res.status(404).json({ error: 'Booking not found' });
-    res.status(200).json(booking);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+  if (err instanceof ApiError) {
+    return res.status(err.status).json({ error: err.message });
   }
+
+  // Malformed JSON in the request body (raised by express.json()).
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Request body must be valid JSON.' });
+  }
+
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large.' });
+  }
+
+  // Mongoose validation: missing required fields, bad values, min/max, email format.
+  if (err.name === 'ValidationError') {
+    const reasons = Object.values(err.errors).map((e) => e.message);
+    return res.status(400).json({ error: reasons.join(' ') });
+  }
+
+  // Malformed value for a typed field.
+  if (err.name === 'CastError') {
+    return res.status(400).json({ error: `Invalid value for ${err.path}.` });
+  }
+
+  // Duplicate key (unique index), for example a repeated flight number.
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue || {})[0];
+    const message =
+      field === FLIGHT.flightNumber
+        ? 'A flight with this flight number already exists.'
+        : 'A record with this value already exists.';
+    return res.status(400).json({ error: message });
+  }
+
+  // Unexpected error: log it on the server only, and send a generic message.
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error.' });
 });
+
+// ---------------------------------------------------------------------------
+// Start: connect to MongoDB first, then listen
+// ---------------------------------------------------------------------------
 
 async function start() {
   if (!process.env.MONGO_URI) {

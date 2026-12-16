@@ -1,115 +1,116 @@
+// Customer booking lookup.
+// Contract: GET /api/bookings?reference=XXXX returns an ARRAY (0 or 1 items), each booking has
+// its flight populated in booking.flight. There is no last-name check on the server, so the UI
+// looks up by reference only.
 document.addEventListener('DOMContentLoaded', () => {
   const { fmtDate } = WEBO;
   const $ = id => document.getElementById(id);
-  const msg = (text, ok) => {
-    $('results-message').textContent = text;
-    $('results-message').classList.toggle('success', !!ok);
-  };
+
+  const form = $('booking-form');
+  const input = $('reference');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const stateBox = $('lookup-state');
+  const results = $('booking-results');
+
   const money = n => 'EGP ' + Number(n).toLocaleString('en-US');
-  let current = null;
+  const isConfirmed = b => String(b.status || '').toLowerCase() === 'confirmed';
 
-  const CLASS_KEY = { 'Economy': 'economy', 'Business': 'business', 'First Class': 'first' };
+  let requestId = 0; // ignore responses from older searches
 
-  const fill = (dl, rows) =>
-    dl.replaceChildren(
-      ...rows.flatMap(([k, v, cls]) => {
-        const dt = document.createElement('dt');
-        const dd = document.createElement('dd');
-        dt.textContent = k;
-        dd.textContent = v;
-        if (cls) dd.className = cls;
-        return [dt, dd];
-      })
+  const fill = (dl, rows) => dl.replaceChildren(...rows.flatMap(([k, v, cls]) => {
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent = k;
+    dd.textContent = v;
+    if (cls) dd.className = cls;
+    return [dt, dd];
+  }));
+
+  function render(b) {
+    const f = b.flight;
+    const live = isConfirmed(b);
+    const total = f ? money(Number(f.price) * Number(b.passengers || 1)) : 'Unavailable';
+
+    const rows = [
+      ['Booking Reference', b.reference],
+      ['Status', b.status, 'status'],
+      ['Passenger', b.passengerName],
+      ['Email', b.email]
+    ];
+    if (b.phone) rows.push(['Phone', b.phone]);
+    if (f) {
+      rows.push(
+        ['Route', `${f.from} → ${f.to}`],
+        ['Flight', `${f.airline} ${f.no}`],
+        ['Date', f.date ? fmtDate(f.date) : 'Not available'],
+        ['Time', `${f.dep} → ${f.arr}`]
+      );
+    } else {
+      rows.push(['Flight', 'Flight details are no longer available']);
+    }
+    rows.push(['Class', b.seatClass], ['Passengers', b.passengers], ['Total', total]);
+    if (b.createdAt) rows.push(['Booked on', b.createdAt]);
+    fill($('booking-details'), rows);
+
+    // E-ticket only for a confirmed booking whose flight still exists.
+    const showTicket = live && !!f;
+    if (showTicket) {
+      fill($('eticket-details'), [
+        ['Passenger', b.passengerName],
+        ['Reference', b.reference],
+        ['Flight', `${f.airline} ${f.no}`],
+        ['From', f.from],
+        ['To', f.to],
+        ['Date', f.date ? fmtDate(f.date) : 'Not available'],
+        ['Departure', f.dep],
+        ['Boarding', 'Gate closes 45 min before departure']
+      ]);
+    }
+    $('eticket').hidden = !showTicket;
+    $('booking-card').hidden = false;
+    results.hidden = false;
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function lookup(rawRef) {
+    const reference = String(rawRef || '').trim().toUpperCase();
+    results.hidden = true;
+
+    if (!reference) {
+      STATES.error(stateBox, 'Please enter your booking reference.');
+      return;
+    }
+
+    const id = ++requestId;
+    submitBtn.disabled = true;
+
+    await STATES.run(
+      stateBox,
+      async () => ADAPTERS.toBookingViews(
+        await apiFetch('/bookings?reference=' + encodeURIComponent(reference))
+      ),
+      {
+        loadingMessage: 'Looking up your booking...',
+        emptyMessage: 'No booking found. Check your reference and try again.',
+        errorPrefix: 'Could not look up your booking.',
+        // Runs on the first attempt AND when the user presses "Try again".
+        onSuccess: views => { if (id === requestId) render(views[0]); }
+      }
     );
 
-  function show(raw) {
-    current = raw;
-    const view = ADAPTERS.toBookingView(raw);
-    const f = view.flight || {};
-    const live = view.status === 'Confirmed' || view.status === 'confirmed';
-
-    const route = f.from && f.to ? `${f.from} → ${f.to}` : '—';
-    const time = f.dep && f.arr ? `${f.dep} → ${f.arr}` : '—';
-
-    fill($('booking-details'), [
-      ['Booking Reference', view.reference],
-      ['Status', view.status, 'status'],
-      ['Passenger', view.passengerName],
-      ['Email', view.email],
-      ['Route', route],
-      ['Flight', f.airline ? `${f.airline} ${f.no || ''}` : '—'],
-      ['Date', f.date ? fmtDate(f.date) : 'Flexible'],
-      ['Time', time],
-      ['Class', view.seatClass],
-      ['Passengers', String(view.passengers)],
-      ['Total', money((f.price || 0) * view.passengers)],
-    ]);
-
-    fill($('eticket-details'), [
-      ['Passenger', view.passengerName],
-      ['Reference', view.reference],
-      ['Flight', f.airline ? `${f.airline} ${f.no || ''}` : '—'],
-      ['Seat', '—'],
-      ['From', f.from || '—'],
-      ['To', f.to || '—'],
-      ['Date', f.date ? fmtDate(f.date) : 'Flexible'],
-      ['Departure', f.dep || '—'],
-      ['Boarding', 'Gate closes 45 min before departure'],
-    ]);
-
-    $('booking-results').hidden = false;
-    $('booking-card').hidden = false;
-    $('booking-actions').hidden = !live;
-    $('eticket').hidden = !live;
-    $('booking-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (id !== requestId) return; // a newer search is running
+    submitBtn.disabled = false;
   }
 
-  async function lookup(ref) {
-    try {
-      const raw = await apiFetch(`/bookings/${encodeURIComponent(ref.trim().toUpperCase())}`);
-      msg('Booking found.', true);
-      show(raw);
-    } catch (err) {
-      $('booking-results').hidden = true;
-      msg(err.status === 404 ? 'No booking found. Check your reference.' : err.message, false);
-    }
-  }
-
-  $('booking-form').addEventListener('submit', e => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
-    lookup($('reference').value);
+    lookup(input.value);
   });
 
-  $('btn-cancel').addEventListener('click', async () => {
-    if (!current || !confirm(`Cancel booking ${current.reference}?`)) return;
-    try {
-      const updated = await apiFetch(`/bookings/${encodeURIComponent(current.reference)}/cancel`, {
-        method: 'PATCH',
-      });
-      msg('Booking cancelled.', true);
-      show(updated);
-    } catch (err) {
-      msg(err.message, false);
-    }
-  });
-
-  $('btn-change').addEventListener('click', () => {
-    if (!current) return;
-    const f = ADAPTERS.toFlightCard(current.flight || {});
-    const q = new URLSearchParams({
-      from: f.from || '',
-      to: f.to || '',
-      departure: f.date || '',
-      passengers: current.passengers || 1,
-      class: CLASS_KEY[current.seatClass] || 'economy',
-      change: current.reference,
-    });
-    location.href = 'flight-results.html?' + q;
-  });
-
-  const P = new URLSearchParams(location.search);
-  if (P.get('ref')) {
-    $('reference').value = P.get('ref');
-    lookup(P.get('ref'));
+  // Arriving from a fresh booking: manage-booking.html?ref=XXXXXXXXXXXX
+  const ref = new URLSearchParams(location.search).get('ref');
+  if (ref) {
+    input.value = ref.trim().toUpperCase();
+    lookup(ref);
   }
 });
