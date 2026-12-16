@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>WEBO | Flight Details</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="pages.css">
+
+    <script src="components.js"></script>
+    <script src="flight-details.js" defer></script>
+</head>
+
+<body>
+
+    <div id="site-header"></div>
+
+    <header class="page-hero page-hero--center">
+
+        <small class="eyebrow">YOUR NEXT JOURNEY</small>
+
+        <h1>Flight Details</h1>
+
+        <p>Check your flight information before booking.</p>
+
+    </header>
+
+
+    <main class="page" style="max-width:800px">
+
+        <p id="message" class="msg" aria-live="polite">
+            Loading flight details...
+        </p>
+
+
+
+        <section class="panel" id="flight-details" hidden>
+
+            <h2 id="airline"></h2>
+
+            <div class="booking-card">
+
+                <dl>
+
+                    <div>
+                        <dt>Flight Number</dt>
+                        <dd id="flightNumber"></dd>
+                    </div>
+
+                    <div>
+                        <dt>Departure Date</dt>
+                        <dd id="departureDate"></dd>
+                    </div>
+
+                    <div>
+                        <dt>From</dt>
+                        <dd id="origin"></dd>
+                    </div>
+
+                    <div>
+                        <dt>To</dt>
+                        <dd id="destination"></dd>
+                    </div>
+
+                    <div>
+                        <dt>Departure Time</dt>
+                        <dd id="departureTime"></dd>
+                    </div>
+
+                    <div>
+                        <dt>Arrival Time</dt>
+                        <dd id="arrivalTime"></dd>
+                    </div>
+
+                    <div>
+                        <dt>Price</dt>
+                        <dd id="price"></dd>
+                    </div>
+
+                    <div>
+                        <dt>Available Seats</dt>
+                        <dd id="seatsAvailable"></dd>
+                    </div>
+
+                </dl>
+
+            </div>
+
+        </section>
+
+
+
+        <section class="panel" id="booking-section" hidden>
+
+            <h2>Book This Flight</h2>
+
+            <form id="booking-form">
+
+                <div class="form-grid form-grid--2">
+
+                    <div class="field">
+
+                        <label for="passengerName">Full Name</label>
+
+                        <input type="text" id="passengerName"
+                               placeholder="Enter your full name"
+                               required>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="email">Email</label>
+
+                        <input type="email" id="email"
+                               placeholder="Enter your email"
+                               required>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="phone">Phone Number</label>
+
+                        <input type="tel" id="phone"
+                               placeholder="Enter your phone number">
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="passengers">Passengers</label>
+
+                        <input type="number" id="passengers"
+                               min="1" value="1" required>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="seatClass">Seat Class</label>
+
+                        <select id="seatClass">
+
+                            <option value="Economy">Economy</option>
+
+                            <option value="Business">Business</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <button type="submit" id="book-btn"
+                        class="btn btn--lg btn--block">
+
+                    Confirm Booking
+
+                </button>
+
+            </form>
+
+            <p id="booking-message" class="msg"
+               aria-live="polite"></p>
+
+        </section>
+
+
+
+        <div class="booking-actions">
+
+            <a href="flight-results.html"
+               class="btn btn--ghost btn--lg">
+
+                Back to Flights
+
+            </a>
+
+        </div>
+
+    </main>
+
+    <div id="site-footer"></div>
+
+</body>
+</html>

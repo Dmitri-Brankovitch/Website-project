@@ -1,4 +1,6 @@
 require('dotenv').config();
+
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
@@ -10,9 +12,114 @@ const Booking = require('./models/Booking');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FLIGHT_FIELDS = Object.values(FLIGHT);
+const MAX_REFERENCE_ATTEMPTS = 3;
+
+// ---------------------------------------------------------------------------
+// Errors and helpers
+// ---------------------------------------------------------------------------
+
+// An error with an HTTP status that is safe to show to the client.
+class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// A valid MongoDB ObjectId: 24 hex characters. mongoose.isValidObjectId() is
+// checked first, as the plan requires; the regex rejects 12-character strings,
+// which isValidObjectId() also accepts.
+function isValidId(id) {
+  return typeof id === 'string' && mongoose.isValidObjectId(id) && /^[0-9a-fA-F]{24}$/.test(id);
+}
+
+function requireValidId(id) {
+  if (!isValidId(id)) {
+    throw new ApiError(400, 'Invalid ID. It must be a 24-character MongoDB ID.');
+  }
+}
+
+// The request body must be a JSON object. Express 5 leaves req.body undefined
+// when no body is sent, so that case is treated as an empty object.
+function bodyOf(req) {
+  const body = req.body;
+  if (body === undefined) return {};
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw new ApiError(400, 'Request body must be a JSON object.');
+  }
+  return body;
+}
+
+// Copy only the known Flight fields, so a client cannot set _id, __v and so on.
+function pickFlightFields(body) {
+  const data = {};
+  for (const field of FLIGHT_FIELDS) {
+    if (body[field] !== undefined) data[field] = body[field];
+  }
+  return data;
+}
+
+// Returns undefined when the value is absent, otherwise the trimmed text.
+// Repeated query parameters arrive as arrays and are rejected.
+function optionalText(value, label) {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new ApiError(400, `${label} must be a single text value.`);
+  }
+  return value.trim();
+}
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Case-insensitive exact match, used for the ?origin= and ?destination= filters.
+function exactIgnoreCase(text) {
+  return new RegExp(`^${escapeRegex(text)}$`, 'i');
+}
+
+// Passengers default to 1 when absent. Numeric strings are accepted because
+// form inputs send text. The value must be a whole number of at least 1.
+function parsePassengers(value) {
+  if (value === undefined || value === null) return 1;
+
+  const count = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1) {
+    throw new ApiError(400, 'Passengers must be a whole number of at least 1.');
+  }
+  return count;
+}
+
+// The model generates the booking reference. A collision is extremely rare,
+// but if the unique index rejects one, a new reference is generated and the
+// save is retried.
+async function createBookingWithUniqueReference(data) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await Booking.create(data);
+    } catch (err) {
+      const isReferenceClash =
+        err.code === 11000 && err.keyPattern && err.keyPattern[BOOKING.reference];
+
+      if (!isReferenceClash || attempt >= MAX_REFERENCE_ATTEMPTS) throw err;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Middleware
+// ---------------------------------------------------------------------------
+
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
+
+// ---------------------------------------------------------------------------
+// Health check
+// ---------------------------------------------------------------------------
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', db: mongoose.connection.name });
@@ -173,16 +280,23 @@ app.put('/api/bookings/:reference/flight', async (req, res) => {
 });
 
 async function start() {
+  if (!process.env.MONGO_URI) {
+    console.error('MONGO_URI is missing from backend/.env.');
+    process.exit(1);
+  }
+
   try {
     await mongoose.connect(process.env.MONGO_URI);
-    console.log('Connected to MongoDB:', mongoose.connection.name);
-    app.listen(PORT, () => {
-      console.log(`Server running at http://localhost:${PORT}`);
-    });
   } catch (err) {
     console.error('Failed to connect to MongoDB:', err.message);
     process.exit(1);
   }
+
+  console.log('Connected to MongoDB:', mongoose.connection.name);
+
+  app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
 }
 
 start();

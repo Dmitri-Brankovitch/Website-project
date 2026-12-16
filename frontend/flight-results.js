@@ -1,209 +1,318 @@
+
 document.addEventListener('DOMContentLoaded', async () => {
   const { store, findCity, fmtDate } = WEBO;
   const $ = id => document.getElementById(id);
-  const P = new URLSearchParams(location.search);
+
+  const params = new URLSearchParams(location.search);
   const saved = store.get('search', {});
-  const pick = k => P.get(k) ?? saved[k] ?? '';
+
+  const pick = (key, alternative) =>
+    params.get(key) ??
+    params.get(alternative) ??
+    saved[key] ??
+    '';
 
   const search = {
-    from: pick('from') || 'Cairo',
-    to: pick('to') || 'London',
-    departure: pick('departure'),
-    return: pick('return'),
-    passengers: Math.max(1, +pick('passengers') || 1),
-    class: pick('class') || 'economy',
+    from: pick('origin', 'from') || 'Cairo',
+    to: pick('destination', 'to') || 'London',
+    departure: pick('departure') || '',
+    return: pick('return') || '',
+    passengers: Math.max(1, Number(pick('passengers')) || 1),
+    class: pick('class') || 'economy'
   };
-  if (P.has('from')) store.set('search', search);
 
-  const CLASSES = {
-    economy: ['Economy', 1],
-    business: ['Business', 2.6],
-    first: ['First Class', 4],
-  };
-  // Accept both keys ("economy") and labels ("Economy", "First Class")
-  const normalizeClass = v => {
-    const s = String(v || '').toLowerCase().replace(/\s+/g, '');
-    if (s === 'first' || s === 'firstclass') return 'first';
-    if (s === 'business') return 'business';
-    return 'economy';
-  };
-  const classKey = normalizeClass(search.class);
-  const [classLabel, classMult] = CLASSES[classKey];
+  if (params.has('from') || params.has('origin')) {
+    store.set('search', search);
+  }
+
+  const API_BASE =
+    typeof window.API_BASE === 'string'
+      ? window.API_BASE.replace(/\/$/, '')
+      : '';
+
   const from = findCity(search.from);
   const to = findCity(search.to);
 
-  const setCity = (id, c) => {
-    const h = $(id);
-    h.textContent = c.name + ' ';
-    const s = document.createElement('span');
-    s.textContent = c.code;
-    h.append(s);
+  // Search summary
+  const setCity = (id, city) => {
+    const element = $(id);
+    if (!element) return;
+
+    element.textContent = city.name + ' ';
+
+    const code = document.createElement('span');
+    code.textContent = city.code;
+    element.appendChild(code);
   };
+
   setCity('from-city', from);
   setCity('to-city', to);
-  $('departure-date').textContent = search.departure ? fmtDate(search.departure) : 'Flexible';
-  $('return-date').textContent = search.return ? fmtDate(search.return) : 'Not selected';
-  $('passenger-count').textContent = `${search.passengers} ${search.passengers > 1 ? 'Adults' : 'Adult'}`;
-  $('travel-class').textContent = classLabel;
 
-  let flights = [];
-  const listEl = $('flight-list');
+  $('departure-date').textContent =
+    search.departure ? fmtDate(search.departure) : 'Flexible';
 
-  async function loadFlights() {
-    const qs = new URLSearchParams();
-    if (search.from) qs.set('origin', search.from);
-    if (search.to) qs.set('destination', search.to);
-    const url = '/flights' + (qs.toString() ? '?' + qs.toString() : '');
+  $('return-date').textContent =
+    search.return ? fmtDate(search.return) : 'Not selected';
 
-    const raw = await STATES.run(listEl, () => apiFetch(url), {
-      loadingMessage: 'Loading flights...',
-      emptyMessage: 'No flights found for this route in the database. Try Cairo → London.',
-      errorPrefix: 'Could not load flights:',
-    });
-    if (!raw) return;
-    flights = ADAPTERS.toFlightCards(raw).map(f => ({
-      ...f,
-      adjustedPrice: Math.round((f.price * classMult) / 50) * 50,
-    }));
-    buildAirlineFilters();
-    setupRange();
-    render();
-  }
+  $('passenger-count').textContent =
+    `${search.passengers} ${search.passengers > 1 ? 'Adults' : 'Adult'}`;
 
-  // Build airline checkboxes dynamically from the flights we actually loaded
-  function buildAirlineFilters() {
-    const host = $('airline-filter');
-    if (!host) return;
-    host.querySelectorAll('label').forEach(l => l.remove());
-    const airlines = [...new Set(flights.map(f => f.airline))].sort();
-    airlines.forEach(a => {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.dataset.filter = 'airline';
-      input.value = a;
-      input.addEventListener('change', render);
-      label.append(input, ' ' + a);
-      host.appendChild(label);
-    });
-  }
-
-  function setupRange() {
-    if (!flights.length) return;
-    const maxPrice = Math.max(...flights.map(f => f.adjustedPrice));
-    const minPrice = Math.min(...flights.map(f => f.adjustedPrice));
-    const range = $('price-range');
-    range.min = Math.floor(minPrice / 100) * 100;
-    range.max = Math.ceil(maxPrice / 100) * 100;
-    range.value = range.max;
-  }
-
-  const money = n => 'EGP ' + Number(n).toLocaleString('en-US');
-  const checked = name =>
-    [...document.querySelectorAll(`[data-filter=${name}]:checked`)].map(i => i.value);
-
-  const toMin = t => {
-    if (!t || t.indexOf(':') === -1) return 0;
-    const [h, m] = t.split(':');
-    return (+h || 0) * 60 + (+m || 0);
+  const classNames = {
+    economy: 'Economy',
+    business: 'Business',
+    first: 'First Class'
   };
 
-  function render() {
-    const stops = checked('stops');
-    const times = checked('time');
-    const airlines = checked('airline');
-    const maxPrice = +$('price-range').value;
-    $('price-label').textContent = 'Up to ' + money(maxPrice);
+  $('travel-class').textContent =
+    classNames[search.class] || 'Economy';
 
-    let list = flights.filter(
-      f =>
-        (!stops.length || stops.includes(String(Math.min(f.stops, 2)))) &&
-        (!times.length || times.includes(f.slot)) &&
-        (!airlines.length || airlines.includes(f.airline)) &&
-        f.adjustedPrice <= maxPrice
-    );
+  const flightList = $('flight-list');
+  const resultsCount = $('results-count');
+  const range = $('price-range');
 
-    const sort = $('sort').value;
-    if (sort === 'price') list.sort((a, b) => a.adjustedPrice - b.adjustedPrice);
-    if (sort === 'duration') list.sort((a, b) => a.mins - b.mins);
-    if (sort === 'departure') list.sort((a, b) => toMin(a.dep) - toMin(b.dep));
+  const money = price =>
+    'EGP ' + Number(price).toLocaleString('en-US');
 
-    $('results-count').textContent = `We found ${list.length} flight${list.length === 1 ? '' : 's'} for your journey.`;
-    listEl.innerHTML = list.length
-      ? list
-          .map(
-            f => `
-      <article class="flight-card">
-        <div class="flight-top">
-          <div class="airline"><div class="airline-logo" style="--logo:${f.color}">${f.logo}</div><div><h3>${f.airline}</h3><span>${f.no}</span></div></div>
-          <span class="tag">${f.tag || 'AVAILABLE'}</span>
-        </div>
-        <div class="flight-middle">
-          <div class="flight-time"><h2>${f.dep}</h2><strong>${from.code}</strong><span>${from.airport}</span></div>
-          <div class="flight-duration"><span>${f.durationLabel}</span><div class="flight-line${f.stops ? ' stop' : ''}"></div><small>${f.stops ? f.stops + ' Stop' : 'Non-stop'}</small></div>
-          <div class="flight-time"><h2>${f.arr}</h2><strong>${to.code}</strong><span>${to.airport}</span></div>
-        </div>
-        <div class="flight-bottom">
-          <div class="flight-extra"><span>✓ Cabin baggage included</span><span>✓ ${f.perk || 'Standard fare'}</span></div>
-          <div class="flight-price"><small>PER PASSENGER</small><h2>${money(f.adjustedPrice)}</h2>
-            <button type="button" class="btn btn--light btn--lg" data-select="${f.id}">Select Flight</button></div>
-        </div>
-      </article>`
-          )
-          .join('')
-      : '<p class="empty">No flights match your filters. Try resetting them.</p>';
+  const toMinutes = time => {
+    if (!time || !/^\d{2}:\d{2}$/.test(time)) return null;
+
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+
+  const escapeHTML = value =>
+    String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
+
+  let flights = [];
+
+  function showMessage(message) {
+    resultsCount.textContent = message;
+    flightList.innerHTML =
+      `<p class="empty">${escapeHTML(message)}</p>`;
   }
 
-  document.querySelectorAll('[data-filter]').forEach(i => i.addEventListener('change', render));
-  $('price-range').addEventListener('input', render);
-  $('sort').addEventListener('change', render);
-  $('reset-filters').addEventListener('click', e => {
-    e.preventDefault();
-    document.querySelectorAll('[data-filter]').forEach(i => (i.checked = false));
-    setupRange();
-    $('sort').value = 'recommended';
-    render();
-  });
-
-  const dialog = $('book-dialog');
-  let chosen = null;
-
-  $('flight-list').addEventListener('click', e => {
-    const btn = e.target.closest('[data-select]');
-    if (!btn) return;
-    chosen = flights.find(f => f.id === btn.dataset.select);
-    if (!chosen) return;
-    $('dialog-summary').textContent = `${chosen.airline} ${chosen.no} · ${from.code} → ${to.code} · ${money(chosen.adjustedPrice * search.passengers)} total`;
-    dialog.showModal();
-  });
-
-  $('dialog-cancel').addEventListener('click', () => dialog.close());
-
-  $('passenger-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const first = $('firstname').value.trim();
-    const last = $('lastname').value.trim();
-    const email = $('email').value.trim();
-
-    const payload = ADAPTERS.toBookingPayload({
-      flightId: chosen.id,
-      passengerName: `${first} ${last}`.trim(),
-      email,
-      phone: '',
-      passengers: search.passengers,
-      seatClass: classLabel,
-    });
+  // Load all matching flights from API
+  async function loadFlights() {
+    flightList.innerHTML =
+      '<p class="empty">Loading flights...</p>';
 
     try {
-      const savedBooking = await apiFetch('/bookings', {
-        method: 'POST',
-        body: payload,
+      const query = new URLSearchParams({
+        origin: search.from,
+        destination: search.to
       });
-      dialog.close();
-      location.href = `manage-booking.html?ref=${encodeURIComponent(savedBooking.reference)}`;
-    } catch (err) {
-      alert('Could not save booking: ' + err.message);
+
+      const response = await fetch(
+        `${API_BASE}/api/flights?${query.toString()}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`API returned status ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error('API response is not an array.');
+      }
+
+      flights = data;
+
+      if (flights.length === 0) {
+        showMessage('No flights found matching your search.');
+        return;
+      }
+
+      // Configure price filter
+      const prices = flights
+        .map(flight => Number(flight.price))
+        .filter(Number.isFinite);
+
+      if (prices.length > 0 && range) {
+        const minPrice = Math.floor(Math.min(...prices));
+        const maxPrice = Math.ceil(Math.max(...prices));
+
+        range.min = minPrice;
+        range.max = maxPrice;
+        range.value = maxPrice;
+
+        $('price-label').textContent =
+          'Up to ' + money(maxPrice);
+      }
+
+      renderFlights();
+
+    } catch (error) {
+      console.error('Error loading flights:', error);
+
+      showMessage(
+        'Unable to load flights. Please check the server connection.'
+      );
     }
+  }
+
+  function getSelectedAirlines() {
+    return [
+      ...document.querySelectorAll(
+        '[data-filter="airline"]:checked'
+      )
+    ].map(input => input.value);
+  }
+
+  // Render every matching flight
+  function renderFlights() {
+    const selectedAirlines = getSelectedAirlines();
+    const maxPrice = range ? Number(range.value) : Infinity;
+
+    let filteredFlights = flights.filter(flight => {
+      const price = Number(flight.price);
+
+      const matchesAirline =
+        selectedAirlines.length === 0 ||
+        selectedAirlines.includes(flight.airline);
+
+      const matchesPrice =
+        Number.isFinite(price) && price <= maxPrice;
+
+      return matchesAirline && matchesPrice;
+    });
+
+    const sort = $('sort')?.value || 'recommended';
+
+    if (sort === 'price') {
+      filteredFlights.sort(
+        (a, b) => Number(a.price) - Number(b.price)
+      );
+    }
+
+    if (sort === 'departure') {
+      filteredFlights.sort(
+        (a, b) =>
+          (toMinutes(a.departureTime) ?? 0) -
+          (toMinutes(b.departureTime) ?? 0)
+      );
+    }
+
+    resultsCount.textContent =
+      `We found ${filteredFlights.length} flight${filteredFlights.length === 1 ? '' : 's'} for your journey.`;
+
+    if (filteredFlights.length === 0) {
+      flightList.innerHTML =
+        '<p class="empty">No flights match your filters. Try resetting them.</p>';
+      return;
+    }
+
+    // No slice or limit: display all filtered flights
+    flightList.innerHTML = filteredFlights.map(flight => {
+      const id = encodeURIComponent(flight._id);
+      const airline = escapeHTML(flight.airline);
+      const flightNumber = escapeHTML(flight.flightNumber);
+      const departureTime = escapeHTML(flight.departureTime);
+      const arrivalTime = escapeHTML(flight.arrivalTime);
+      const origin = escapeHTML(flight.origin);
+      const destination = escapeHTML(flight.destination);
+      const price = Number(flight.price);
+      const seats = Number(flight.seatsAvailable);
+
+      const logo = airline.charAt(0).toUpperCase();
+
+      return `
+        <article class="flight-card">
+          <div class="flight-top">
+            <div class="airline">
+              <div class="airline-logo">${logo}</div>
+              <div>
+                <h3>${airline}</h3>
+                <span>${flightNumber}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flight-middle">
+            <div class="flight-time">
+              <h2>${departureTime}</h2>
+              <strong>${origin}</strong>
+            </div>
+
+            <div class="flight-duration">
+              <div class="flight-line"></div>
+              <small>Flight</small>
+            </div>
+
+            <div class="flight-time">
+              <h2>${arrivalTime}</h2>
+              <strong>${destination}</strong>
+            </div>
+          </div>
+
+          <div class="flight-bottom">
+            <div class="flight-extra">
+              <span>✓ ${Number.isFinite(seats) ? seats : 0} seats available</span>
+              <span>✓ ${escapeHTML(flightNumber)}</span>
+            </div>
+
+            <div class="flight-price">
+              <small>PER PASSENGER</small>
+              <h2>${money(price)}</h2>
+
+              <a
+                class="btn btn--light btn--lg"
+                href="flight-details.html?id=${id}"
+              >
+                View Details
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  // Airline filters
+  document.querySelectorAll('[data-filter="airline"]')
+    .forEach(input => {
+      input.addEventListener('change', renderFlights);
+    });
+
+  if (range) {
+    range.addEventListener('input', () => {
+      if ($('price-label')) {
+        $('price-label').textContent =
+          'Up to ' + money(range.value);
+      }
+
+      renderFlights();
+    });
+  }
+
+  $('sort')?.addEventListener('change', renderFlights);
+
+  // Reset filters
+  $('reset-filters')?.addEventListener('click', event => {
+    event.preventDefault();
+
+    document.querySelectorAll('[data-filter="airline"]')
+      .forEach(input => {
+        input.checked = false;
+      });
+
+    if (range) {
+      range.value = range.max;
+      $('price-label').textContent =
+        'Up to ' + money(range.max);
+    }
+
+    if ($('sort')) {
+      $('sort').value = 'recommended';
+    }
+
+    renderFlights();
   });
 
   await loadFlights();

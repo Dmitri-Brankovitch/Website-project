@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,11 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="components.js"></script>
-  <script src="config.js"></script>
-  <script src="api.js"></script>
-  <script src="fields.js"></script>
-  <script src="adapters.js"></script>
-  <script src="states.js"></script>
+  <script src="landing.js" defer></script>
 </head>
 <body>
 
@@ -53,17 +50,9 @@
     <!-- CHEAPEST FLIGHTS -->
     <section class="flights">
       <h2 class="section-title">Our Cheapest Flights</h2>
-      <div class="flights__grid">
-        <a href="ebooking.html?to=Sfax" class="stamp"><img src="images/stamp-sfax.jpg" alt="Sfax stamp"><span>Starting From 49.99$</span></a>
-        <a href="ebooking.html?to=Venice" class="stamp"><img src="images/stamp-Venice.jpg" alt="Venice stamp"><span>Starting From 44.99$</span></a>
-        <a href="ebooking.html?to=Amsterdam" class="stamp"><img src="images/stamp-Amsterdam.jpg" alt="Amsterdam stamp"><span>Starting From 58.99$</span></a>
-        <a href="ebooking.html?to=Jeddah" class="stamp"><img src="images/stamp-jeddah.jpg" alt="Jeddah stamp"><span>Starting From 39.99$</span></a>
-        <a href="ebooking.html?to=Bangkok" class="stamp"><img src="images/stamp-bangkok.jpg" alt="Bangkok stamp"><span>Starting From 72.99$</span></a>
-        <a href="ebooking.html?to=Istanbul" class="stamp"><img src="images/stamp-Istanbul.jpg" alt="Istanbul stamp"><span>Starting From 49.99$</span></a>
-        <a href="ebooking.html?to=San%20Francisco" class="stamp"><img src="images/stamp-San Francisco.jpg" alt="San Francisco stamp"><span>Starting From 53$</span></a>
-        <a href="ebooking.html?to=Zurich" class="stamp"><img src="images/stamp-Switzerland.jpg" alt="Switzerland stamp"><span>Starting From 64.99$</span></a>
-        <a href="ebooking.html?to=Austin" class="stamp"><img src="images/stamp-Austin.jpg" alt="Austin stamp"><span>Starting From 53.99$</span></a>
-        <a href="ebooking.html?to=Amman" class="stamp"><img src="images/stamp-Jordan.jpg" alt="Jordan stamp"><span>Starting From 19.99$</span></a>
+
+      <div class="flights__grid" id="cheapest-flights" aria-live="polite">
+        <p>Loading flights...</p>
       </div>
     </section>
 
