@@ -51,11 +51,9 @@
           <label><input type="checkbox" data-filter="time" value="morning"> Morning</label>
           <label><input type="checkbox" data-filter="time" value="afternoon"> Afternoon</label>
           <label><input type="checkbox" data-filter="time" value="evening"> Evening</label></div>
-        <div class="filter"><h3>Airlines</h3>
-          <label><input type="checkbox" data-filter="airline" value="EgyptAir"> EgyptAir</label>
-          <label><input type="checkbox" data-filter="airline" value="British Airways"> British Airways</label>
-          <label><input type="checkbox" data-filter="airline" value="Turkish Airlines"> Turkish Airlines</label>
-          <label><input type="checkbox" data-filter="airline" value="Lufthansa"> Lufthansa</label></div>
+        <div class="filter" id="airline-filter"><h3>Airlines</h3>
+          <!-- Airline checkboxes are built dynamically from loaded flights -->
+        </div>
         <div class="filter"><h3>Max Price</h3>
           <p class="muted" id="price-label">EGP –</p>
           <input type="range" id="price-range" aria-label="Maximum price"></div>

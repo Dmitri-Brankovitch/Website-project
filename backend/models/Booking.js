@@ -4,7 +4,7 @@ const { BOOKING, SEAT_CLASSES, DEFAULT_SEAT_CLASS, DEFAULT_STATUS } = require('.
 const bookingSchema = new mongoose.Schema(
   {
     [BOOKING.reference]:     { type: String, required: true, unique: true, uppercase: true, trim: true },
-    [BOOKING.flight]:        { type: mongoose.Schema.Types.Mixed, required: true },
+    [BOOKING.flight]:        { type: mongoose.Schema.Types.ObjectId, ref: 'Flight', required: true },
     [BOOKING.passengerName]: { type: String, required: true, trim: true },
     [BOOKING.email]:         { type: String, required: true, trim: true, lowercase: true },
     [BOOKING.phone]:         { type: String, trim: true, default: '' },

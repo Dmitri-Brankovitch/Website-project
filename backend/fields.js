@@ -1,4 +1,4 @@
-// Field names used by the server. Nour copies these into frontend/fields.js.
+// Field names used by the server.
 // Change a name here and in frontend/fields.js in the same commit.
 
 const FLIGHT = {
@@ -26,8 +26,7 @@ const BOOKING = {
   createdAt: 'createdAt',
 };
 
-// Enum and default values shared by models and routes
-const SEAT_CLASSES = ['Economy', 'Business'];
+const SEAT_CLASSES = ['Economy', 'Business', 'First Class'];
 const DEFAULT_SEAT_CLASS = 'Economy';
 const DEFAULT_STATUS = 'Confirmed';
 

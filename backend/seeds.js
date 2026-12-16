@@ -16,6 +16,12 @@ const flights = [
   { flightNumber: 'TG905', airline: 'Thai Airways', origin: 'Cairo', destination: 'Bangkok', departureDate: '2027-02-08', departureTime: '16:00', arrivalTime: '09:15', price: 12900, seatsAvailable: 12, image: 'images/stamp-bangkok.jpg' },
   { flightNumber: 'LX163', airline: 'Swiss', origin: 'Cairo', destination: 'Zurich', departureDate: '2027-02-12', departureTime: '13:05', arrivalTime: '17:30', price: 10900, seatsAvailable: 16, image: 'images/stamp-Switzerland.jpg' },
   { flightNumber: 'QF202', airline: 'Qantas', origin: 'San Francisco', destination: 'Austin', departureDate: '2027-02-16', departureTime: '08:00', arrivalTime: '11:40', price: 5300, seatsAvailable: 24, image: 'images/stamp-Austin.jpg' },
+
+  // --- Added to match homepage / ebooking destination links ---
+  { flightNumber: 'AZ781', airline: 'ITA Airways', origin: 'Cairo', destination: 'Rome', departureDate: '2027-02-20', departureTime: '10:00', arrivalTime: '13:20', price: 7600, seatsAvailable: 22, image: 'ebooking-images/rome.jpg' },
+  { flightNumber: 'WB204', airline: 'WEBO Air', origin: 'Cairo', destination: 'Venice', departureDate: '2027-02-22', departureTime: '14:30', arrivalTime: '18:10', price: 8100, seatsAvailable: 19, image: 'images/stamp-Venice.jpg' },
+  { flightNumber: 'WB305', airline: 'WEBO Air', origin: 'Cairo', destination: 'Sfax', departureDate: '2027-02-25', departureTime: '07:15', arrivalTime: '09:00', price: 1800, seatsAvailable: 36, image: 'images/stamp-sfax.jpg' },
+  { flightNumber: 'WB410', airline: 'WEBO Air', origin: 'Cairo', destination: 'Maldives', departureDate: '2027-03-01', departureTime: '20:00', arrivalTime: '08:30', price: 13400, seatsAvailable: 14, image: 'ebooking-images/maldives.jpg' },
 ];
 
 async function seed() {
@@ -25,7 +31,13 @@ async function seed() {
   await Flight.deleteMany({});
   const docs = flights.map(f => {
     const doc = {};
-    for (const [key, field] of Object.entries(FLIGHT)) doc[field] = f[key];
+    for (const [key, field] of Object.entries(FLIGHT)) {
+      if (field === FLIGHT.departureDate) {
+        doc[field] = new Date(f[key] + 'T00:00:00.000Z');
+      } else {
+        doc[field] = f[key];
+      }
+    }
     return doc;
   });
   const inserted = await Flight.insertMany(docs);
