@@ -31,7 +31,7 @@
 
   const LINKS = [
     ['Home', 'index.html'], ['About us', 'index.html#about'], ['Book a Flight', 'ebooking.html'],
-    ['Manage Booking', 'manage-booking.html'], ['Contact us', 'index.html#contact'], ['Location', 'index.html#location']
+    ['Manage Booking', 'manage-booking.html'], ['Manage Flights', 'manage-flights.html'], ['Contact us', 'index.html#contact'], ['Location', 'index.html#location']
   ];
   const page = () => location.pathname.split('/').pop() || 'index.html';
 
@@ -74,7 +74,7 @@
     <footer class="footer${document.querySelector('.cta') ? '' : ' footer--flat'}">
       <div class="footer__card">
         <a href="index.html" class="logo"><img src="images/logo2.png" alt="WEBO" width="36" height="36"></a>
-        <ul><li><a href="index.html">Home</a></li><li><a href="ebooking.html">Book a Flight</a></li><li><a href="manage-booking.html">Manage Booking</a></li></ul>
+        <ul><li><a href="index.html">Home</a></li><li><a href="ebooking.html">Book a Flight</a></li><li><a href="manage-booking.html">Manage Booking</a></li><li><a href="manage-flights.html">Manage Flights</a></li></ul>
         <ul><li><a href="index.html#contact">Contact Us</a></li><li><a href="index.html#location">Locations</a></li><li><a href="#">Privacy policy</a></li></ul>
         <div class="footer__contact"><h4>Contact Info</h4><p>📞 +201012345678</p><p>📍 Alexandria, Egypt</p><p>✉ support@webo.com</p></div>
       </div>
