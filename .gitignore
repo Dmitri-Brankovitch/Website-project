@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment variables (contains MongoDB URI / passwords)
+.env
+backend/.env
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# MongoDB raw dumps (never upload DB files directly)
+*.bson
+*.archive
+dump/
