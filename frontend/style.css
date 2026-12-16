@@ -274,3 +274,24 @@ button.theme-btn { background: none; color: inherit; font: inherit; padding: 0; 
   .nav { flex-wrap: wrap; }
   .nav__links { display: flex; order: 3; width: 100%; justify-content: center; flex-wrap: wrap; gap: 6px 18px; }
 }
+
+
+
+/* WEBO extras: back-to-top + progress bar */
+.webo-top-btn{
+  position:fixed;right:20px;bottom:20px;z-index:999;
+  width:44px;height:44px;border-radius:50%;
+  border:1px solid currentColor;background:var(--card, #fff);color:var(--ink, #172d50);
+  font-size:18px;cursor:pointer;opacity:0;pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease;
+  box-shadow:0 4px 14px rgba(0,0,0,.15);
+}
+.webo-top-btn.is-visible{opacity:1;pointer-events:auto;transform:translateY(-2px)}
+.webo-top-btn:hover{transform:translateY(-4px)}
+.webo-progress{
+  position:fixed;top:0;left:0;height:3px;width:100%;z-index:1000;
+  background:linear-gradient(90deg,#c83232,#b88a00);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .08s linear;
+  pointer-events:none;
+}
