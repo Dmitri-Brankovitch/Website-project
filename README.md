@@ -131,7 +131,7 @@ Example body for `POST /api/bookings`:
 
 ## Project structure
 
-```
+```text
 project/
   backend/
     server.js
@@ -146,6 +146,10 @@ project/
     flight-details.html, manage-flights.html
     config.js (API_BASE), api.js, fields.js, adapters.js, states.js
     CSS, JS, images/
+  screenshots/
+    index_light.png, index_dark.png, flight-results_light.png, flight-results_dark.png,
+    flight-details_light.png, flight-details_dark.png, ebooking_light.png, ebooking_dark.png,
+    manage-booking_light.png, manage-booking_dark.png, manage-flights_light.png, manage-flights_dark.png
   .gitignore
   README.md
 ```
@@ -165,10 +169,41 @@ project/
 
 | Member | Full name | Student ID | Phase 1 contribution | Phase 2 contribution |
 |---|---|---|---|---|
-| Azmy |  |  | Landing page: HTML + CSS + Figma + light/dark mode | Database foundation: `Flight.js` and `Booking.js` models, `data.js` and `seed.js` (with Maro) |
-| Maro |  |  | Landing page: JavaScript | Database & Front-end: `Flight.js` and `Booking.js` models, `data.js` (12 flights) and `seed.js` (with Azmy), `manage-flights.html` & `manage-flights.js` (full flight CRUD), end-to-end persistence testing |
-| Joe |  |  | Manage booking page: JavaScript | Back-end & API: GitHub repo sync, `Flight.js` & `Booking.js` schema validation/timestamps, `server.js`, all 7 API routes, 400/404 error handling, Postman tests, end-to-end testing and final submission (with Nour) |
-| Nour |  |  | Flight search results page: JavaScript | Front-end architecture & integration: `config.js`, `api.js`, `fields.js`, `adapters.js`, `states.js`, booking lookup integration (`manage-booking.html/js`), navigation wiring, end-to-end testing, README and final submission (with Joe) |
-| Mo |  |  | Manage booking, flight search results and e-ticket pages: HTML + CSS (with Mohand) | Front-end: dynamic landing page flight cards (`index.html`) and dynamic flight listing (`flight-results.html/js`) while preserving Figma light/dark designs |
-| Mohand |  |  | Manage booking, flight search results and e-ticket pages: HTML + CSS (with Mo) | Front-end: `flight-details.html` (fetch individual flight details) and booking form integration (`POST /api/bookings` with generated reference display) |
-| Mazen |  |  | e-ticket page: JavaScript | Back-end & Testing assets: initial backend ZIP structure and Postman collection (`backend/postman/`) |
+| Azmy | Mohammad Adel Zaki | 2406246737 | Landing page: HTML + CSS + Figma + light/dark mode | Database: models, `data.js` and `seed.js` (with Maro) |
+| Joe | Youssef Taha Elsayed Shahien | 2406243222 | Manage booking page: JavaScript | Back-end and API: `server.js`, Mongo connection, middleware, config, models (`Flight.js`, `Booking.js`), all 7 routes, 400/404 handling, Postman tests (with Nour), and submission checks |
+| Maro | Marwan Mohammad Shehata | 2406249854 | Landing page: JavaScript | Database & Manage Flights: `data.js`, `seed.js` (with Azmy), and `manage-flights.html/js` (CRUD and feedback) |
+| Mo | Mahmoud Mostafa Mahmoud | 2406243612 | Manage booking, flight search results and e-ticket pages: HTML + CSS (with Mohand) | Dynamic landing page flight cards and flight search results listing connected to the API (preserving Figma light/dark) |
+| Mohand | Mohnad Abdelaziz Mesbah | 2406246854 | Manage booking, flight search results and e-ticket pages: HTML + CSS (with Mo) | Flight details page (`flight-details.html/js`) and booking form submission (`POST /api/bookings`) |
+| Nour | Nour Eldin Ehab Said Ali | 2406247640 | Flight search results page: JavaScript | Back-end/API support & Postman tests (with Joe); frontend helpers (`config.js`, `api.js`, `fields.js`, `adapters.js`, `states.js`), booking lookup integration (`manage-booking.html/js`), and README/submission preparation |
+
+## Screenshots
+
+### Landing Page (`index.html`)
+| Light Mode | Dark Mode |
+|---|---|
+| ![Landing Page Light](screenshots/index_light.png) | ![Landing Page Dark](screenshots/index_dark.png) |
+
+### Flight Search Results (`flight-results.html`)
+| Light Mode | Dark Mode |
+|---|---|
+| ![Flight Results Light](screenshots/flight-results_light.png) | ![Flight Results Dark](screenshots/flight-results_dark.png) |
+
+### Flight Details (`flight-details.html`)
+| Light Mode | Dark Mode |
+|---|---|
+| ![Flight Details Light](screenshots/flight-details_light.png) | ![Flight Details Dark](screenshots/flight-details_dark.png) |
+
+### E-Booking (`ebooking.html`)
+| Light Mode | Dark Mode |
+|---|---|
+| ![E-Booking Light](screenshots/ebooking_light.png) | ![E-Booking Dark](screenshots/ebooking_dark.png) |
+
+### Manage Booking (`manage-booking.html`)
+| Light Mode | Dark Mode |
+|---|---|
+| ![Manage Booking Light](screenshots/manage-booking_light.png) | ![Manage Booking Dark](screenshots/manage-booking_dark.png) |
+
+### Manage Flights (`manage-flights.html`)
+| Light Mode | Dark Mode |
+|---|---|
+| ![Manage Flights Light](screenshots/manage-flights_light.png) | ![Manage Flights Dark](screenshots/manage-flights_dark.png) |
