@@ -254,6 +254,18 @@ app.post('/api/bookings', async (req, res) => {
 
   const phone = optionalText(body[BOOKING.phone], 'Phone number');
 
+  if (phone) {
+    const digitCount = phone.replace(/\D/g, '').length;
+    const validFormat = /^\+?[0-9][0-9\s().-]*$/.test(phone);
+
+    if (!validFormat || digitCount < 7 || digitCount > 15) {
+      throw new ApiError(
+      400,
+      'Phone number must contain 7 to 15 digits and may include +, spaces, hyphens, or parentheses.'
+      );
+    }
+  }
+
   const passengers = parsePassengers(body[BOOKING.passengers]);
 
   const seatClass =
