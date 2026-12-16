@@ -1,195 +1,667 @@
 {
   "info": {
-    "_postman_id": "0a70911e-b070-4665-8f1e-e028c1fed814",
-    "name": "Flight Booking API Tests",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60909933",
-    "_collection_link": "https://go.postman.co/collection/60909933-0a70911e-b070-4665-8f1e-e028c1fed814?source=collection_link"
+    "_postman_id": "2f1bda7d-45af-4eac-a1a6-04c11fca27d9",
+    "name": "WEBO Flight Booking API Tests",
+    "description": "Postman verification of the seven required WEBO API routes. Run requests in order from top to bottom. The collection stores IDs and the booking reference dynamically. Start MongoDB and the Express server first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "flightId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdFlightId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingReference",
+      "value": "",
+      "type": "string"
+    }
+  ],
   "item": [
     {
-      "name": "New Request",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": ""
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Get data",
-      "event": [
+      "name": "Flights",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status code is 200\", function () {",
-              "    pm.response.to.have.status(200);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "http://localhost:3000/api/flights/6b2289c14001b377eb16cb54",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "flights",
-            "6b2289c14001b377eb16cb54"
-          ]
-        },
-        "description": "This is a GET request and it is used to \"get\" data from an endpoint. There is no request body for a GET request, but you can use query parameters to help specify the resource you want data on (e.g., in this request, we have `id=1`).\n\nA successful GET response will have a `200 OK` status, and should include some kind of response body - for example, HTML web content or JSON data."
-      },
-      "response": []
-    },
-    {
-      "name": "http://localhost:3000/api/flights",
-      "request": {
-        "method": "POST",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"flightNumber\": \"MH999\",\r\n  \"airline\": \"Mazen Airways\",\r\n  \"origin\": \"Cairo\",\r\n  \"destination\": \"Paris\",\r\n  \"departureDate\": \"2027-03-15\",\r\n  \"departureTime\": \"10:00\",\r\n  \"arrivalTime\": \"14:00\",\r\n  \"price\": 500,\r\n  \"seatsAvailable\": 30,\r\n  \"image\": \"images/hero.jpg\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+          "name": "1. GET all flights — success (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Response is an array\", () => pm.expect(data).to.be.an(\"array\"));",
+                  "pm.test(\"Seeded flights are available\", () => pm.expect(data.length).to.be.at.least(10));",
+                  "if (Array.isArray(data) && data.length > 0) {",
+                  "  pm.collectionVariables.set(\"flightId\", data[0]._id);",
+                  "}"
+                ]
+              }
             }
-          }
+          ],
+          "response": []
         },
-        "url": {
-          "raw": "http://localhost:3000/api/flights",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "flights"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "http://localhost:3000/api/flights/6b228fccc2fc69555f5f29e7",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "http://localhost:3000/api/flights/6b228fccc2fc69555f5f29e7",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "flights",
-            "6b228fccc2fc69555f5f29e7"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "http://localhost:3000/api/flights/6b228fccc2fc69555f5f29e7",
-      "request": {
-        "method": "PUT",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"price\": 650,\r\n  \"seatsAvailable\": 25\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        {
+          "name": "2. GET flights with origin and destination filters — success (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights?origin=Cairo&destination=London"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Response is an array\", () => pm.expect(data).to.be.an(\"array\"));",
+                  "pm.test(\"Every result matches Cairo to London\", () => data.forEach(f => {",
+                  "  pm.expect(f.origin.toLowerCase()).to.eql(\"cairo\");",
+                  "  pm.expect(f.destination.toLowerCase()).to.eql(\"london\");",
+                  "}));"
+                ]
+              }
             }
-          }
+          ]
         },
-        "url": {
-          "raw": "http://localhost:3000/api/flights/6b228fccc2fc69555f5f29e7",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "flights",
-            "6b228fccc2fc69555f5f29e7"
+        {
+          "name": "3. GET one flight — success (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights/{{flightId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Returns the requested flight\", () => pm.expect(data._id).to.eql(pm.collectionVariables.get(\"flightId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. GET flight with malformed ID — error (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights/not-an-object-id"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns a clear error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. GET nonexistent flight — not found (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights/000000000000000000000000"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Returns a clear error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. POST create flight — success (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/flights",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightNumber\": \"PM-{{$guid}}\",\n  \"airline\": \"Postman Test Airways\",\n  \"origin\": \"Cairo\",\n  \"destination\": \"Paris\",\n  \"departureDate\": \"2027-04-15\",\n  \"departureTime\": \"10:00\",\n  \"arrivalTime\": \"13:00\",\n  \"price\": 4321,\n  \"seatsAvailable\": 5,\n  \"image\": \"images/hero.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const flight = pm.response.json();",
+                  "pm.test(\"Created flight has an ID\", () => pm.expect(flight).to.have.property(\"_id\"));",
+                  "pm.test(\"Created flight number uses the Postman test prefix\", () => pm.expect(flight.flightNumber).to.include(\"PM-\"));",
+                  "pm.collectionVariables.set(\"createdFlightId\", flight._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. POST flight with missing required fields — error (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/flights",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightNumber\": \"PM-INVALID-{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns validation details\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. PUT update created flight — success (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/flights/{{createdFlightId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 4500,\n  \"seatsAvailable\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const flight = pm.response.json();",
+                  "pm.test(\"Price was updated\", () => pm.expect(flight.price).to.eql(4500));",
+                  "pm.test(\"Seat count was updated\", () => pm.expect(flight.seatsAvailable).to.eql(4));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. PUT flight with malformed ID — error (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/flights/not-an-object-id",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns an error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. PUT nonexistent flight — not found (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/flights/000000000000000000000000",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Returns an error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. DELETE created flight — success (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights/{{createdFlightId}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Confirms deletion\", () => pm.expect(pm.response.json().message).to.include(\"deleted\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. DELETE flight with malformed ID — error (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights/not-an-object-id"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns an error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. DELETE nonexistent flight — not found (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/flights/000000000000000000000000"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Returns an error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
           ]
         }
-      },
-      "response": []
+      ]
     },
     {
-      "name": "http://localhost:3000/api/bookings",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"flightId\": \"6b2289c14001b377eb16cb54\",\r\n  \"passengerName\": \"Test Passenger\",\r\n  \"email\": \"test@example.com\",\r\n  \"phone\": \"0123456789\",\r\n  \"passengers\": 2,\r\n  \"seatClass\": \"Economy\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "14. GET all bookings — success (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bookings"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
             }
-          }
+          ]
         },
-        "url": {
-          "raw": "http://localhost:3000/api/bookings",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "bookings"
+        {
+          "name": "15. POST create booking — success (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"passengerName\": \"Postman Test Passenger\",\n  \"email\": \"postman-test@example.com\",\n  \"phone\": \"+201001234567\",\n  \"passengers\": 1,\n  \"seatClass\": \"Economy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const booking = pm.response.json();",
+                  "pm.test(\"Server generated a booking reference\", () => pm.expect(booking.reference).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"Booking has a populated flight\", () => pm.expect(booking.flight).to.have.property(\"flightNumber\"));",
+                  "pm.collectionVariables.set(\"bookingReference\", booking.reference);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. GET booking by generated reference — success (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bookings?reference={{bookingReference}}"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Returns an array containing the created booking\", () => {",
+                  "  pm.expect(data).to.be.an(\"array\").with.length(1);",
+                  "  pm.expect(data[0].reference).to.eql(pm.collectionVariables.get(\"bookingReference\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. GET booking with unknown reference — empty result (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bookings?reference=NO-SUCH-BOOKING-REF"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns an empty array\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. GET bookings with empty reference — error (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bookings?reference="
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns an error message\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. POST booking with invalid email — error (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"passengerName\": \"Postman Invalid Email\",\n  \"email\": \"not-an-email\",\n  \"passengers\": 1,\n  \"seatClass\": \"Economy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns email validation error\", () => pm.expect(pm.response.json().error).to.match(/email/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20. POST booking with invalid phone — error (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"passengerName\": \"Postman Invalid Phone\",\n  \"email\": \"postman-phone@example.com\",\n  \"phone\": \"abc123\",\n  \"passengers\": 1,\n  \"seatClass\": \"Economy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns phone validation error\", () => pm.expect(pm.response.json().error).to.match(/phone number/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21. POST booking with invalid seat class — error (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"{{flightId}}\",\n  \"passengerName\": \"Postman Invalid Class\",\n  \"email\": \"postman-class@example.com\",\n  \"passengers\": 1,\n  \"seatClass\": \"VIP\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Returns seat class validation error\", () => pm.expect(pm.response.json().error).to.match(/seat class/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. POST booking for nonexistent flight — not found (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightId\": \"000000000000000000000000\",\n  \"passengerName\": \"Postman Missing Flight\",\n  \"email\": \"postman-missing@example.com\",\n  \"passengers\": 1,\n  \"seatClass\": \"Economy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Returns a flight-not-found error\", () => pm.expect(pm.response.json().error).to.match(/flight not found/i));"
+                ]
+              }
+            }
           ]
         }
-      },
-      "response": []
-    },
-    {
-      "name": "http://localhost:3000/api/bookings",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"flightId\": \"6b2289c14001b377eb16cb54\",\r\n  \"passengerName\": \"Test Passenger\",\r\n  \"email\": \"test@example.com\",\r\n  \"phone\": \"0123456789\",\r\n  \"passengers\": 2,\r\n  \"seatClass\": \"Economy\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "http://localhost:3000/api/bookings",
-          "protocol": "http",
-          "host": [
-            "localhost"
-          ],
-          "port": "3000",
-          "path": [
-            "api",
-            "bookings"
-          ]
-        }
-      },
-      "response": []
+      ]
     }
   ]
 }
